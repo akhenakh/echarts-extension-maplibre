@@ -193,12 +193,11 @@ echarts.registerAction({
         const maplibreMap = maplibreModel.getMaplibre();
         if (maplibreMap) {
             const center = maplibreMap.getCenter();
-            maplibreModel.setOption({
-                center: [center.lng, center.lat],
-                zoom: maplibreMap.getZoom(),
-                pitch: maplibreMap.getPitch(),
-                bearing: maplibreMap.getBearing()
-            });
+            const option = maplibreModel.option;
+            option.center = [center.lng, center.lat];
+            option.zoom = maplibreMap.getZoom();
+            option.pitch = maplibreMap.getPitch();
+            option.bearing = maplibreMap.getBearing();
         }
     });
 });
