@@ -56,12 +56,6 @@ MapLibreCoordSys.create = function (ecModel, api) {
             mapRoot.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;';
             container.appendChild(mapRoot);
 
-            viewportRoot.style.position = 'absolute';
-            viewportRoot.style.top = '0';
-            viewportRoot.style.left = '0';
-            viewportRoot.style.zIndex = '10';
-            container.appendChild(viewportRoot);
-
             const mapOptions = maplibreModel.get();
             maplibreMap = new maplibregl.Map({
                 container: mapRoot,
@@ -74,71 +68,25 @@ MapLibreCoordSys.create = function (ecModel, api) {
 
             maplibreModel.setMaplibre(maplibreMap);
 
-            viewportRoot.style.pointerEvents = 'none';
-            
-            const canvas = viewportRoot.querySelector('canvas');
-            const mapCanvas = mapRoot.querySelector('canvas');
-            
-            if (canvas && mapCanvas) {
-                canvas.style.pointerEvents = 'auto';
+            maplibreMap.on('load', () => {
+                const mapCanvasContainer = mapRoot.querySelector('.maplibregl-canvas-container');
+                if (mapCanvasContainer) {
+                    mapCanvasContainer.appendChild(viewportRoot);
+                }
+                viewportRoot.style.position = 'absolute';
+                viewportRoot.style.top = '0';
+                viewportRoot.style.left = '0';
+                viewportRoot.style.pointerEvents = 'none';
 
-                let isDragging = false;
-                let dragStartX = 0;
-                let dragStartY = 0;
-
-                canvas.addEventListener('wheel', (e) => {
-                    mapCanvas.dispatchEvent(new WheelEvent('wheel', {
-                        deltaX: e.deltaX,
-                        deltaY: e.deltaY,
-                        clientX: e.clientX,
-                        clientY: e.clientY,
-                        bubbles: true
-                    }));
-                    e.preventDefault();
-                }, { passive: false });
-
-                canvas.addEventListener('mousedown', (e) => {
-                    isDragging = true;
-                    dragStartX = e.clientX;
-                    dragStartY = e.clientY;
-                    mapCanvas.dispatchEvent(new MouseEvent('mousedown', {
-                        clientX: e.clientX,
-                        clientY: e.clientY,
-                        button: e.button,
-                        bubbles: true
-                    }));
-                });
-
-                const handleDrag = (e) => {
-                    if (isDragging) {
-                        mapCanvas.dispatchEvent(new MouseEvent(e.type, {
-                            clientX: e.clientX,
-                            clientY: e.clientY,
-                            button: e.button,
-                            buttons: e.buttons,
-                            bubbles: true
-                        }));
-                    }
-                };
-
-                document.addEventListener('mousemove', handleDrag);
-                document.addEventListener('mouseup', (e) => {
-                    handleDrag(e);
-                    isDragging = false;
-                });
-
-                canvas.addEventListener('click', (e) => {
-                    if (Math.abs(e.clientX - dragStartX) > 5 || Math.abs(e.clientY - dragStartY) > 5) {
-                        return;
-                    }
-                    canvas.style.pointerEvents = 'none';
-                    const el = document.elementFromPoint(e.clientX, e.clientY);
+                const canvas = viewportRoot.querySelector('canvas');
+                if (canvas) {
                     canvas.style.pointerEvents = 'auto';
-                    if (el) {
-                        el.click();
-                    }
-                });
-            }
+                }
+
+                api.getZr().painter.getViewportRootOffset = function() {
+                    return { offsetLeft: 0, offsetTop: 0 };
+                };
+            });
 
             maplibreMap.on('render', () => {
                 if (!maplibreMap.isMoving()) return;
