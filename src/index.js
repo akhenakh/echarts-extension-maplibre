@@ -86,19 +86,23 @@ MapLibreCoordSys.create = function (ecModel, api) {
 
             maplibreModel.setMaplibre(maplibreMap);
 
-            // Sync MapLibre's camera changes to ECharts smoothly
-            let isRoam = false;
-            const roamCallback = () => {
-                if (isRoam) return;
-                isRoam = true;
-                api.dispatchAction({ type: 'maplibreRoam' });
-                requestAnimationFrame(() => { isRoam = false; });
+            const moveHandler = () => {
+                const offsetEl = maplibreMap.getContainer();
+                const offsetElStyle = offsetEl.style;
+                const mapOffset = [
+                    -parseInt(offsetElStyle.left, 10) || 0,
+                    -parseInt(offsetElStyle.top, 10) || 0
+                ];
+                maplibreModel.coordinateSystem.setMapOffset(mapOffset);
+                maplibreModel.__mapOffset = mapOffset;
+
+                api.dispatchAction({
+                    type: 'maplibreRoam',
+                    animation: { duration: 0 }
+                });
             };
 
-            maplibreMap.on('move', roamCallback);
-            maplibreMap.on('zoom', roamCallback);
-            maplibreMap.on('pitch', roamCallback);
-            maplibreMap.on('rotate', roamCallback);
+            maplibreMap.on('render', moveHandler);
 
             // FIX 2: Ensure MapLibre gets the correct container size and ECharts re-draws the dots.
             setTimeout(() => {
