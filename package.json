@@ -1,6 +1,6 @@
 {
   "name": "echarts-extension-maplibre",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A MapLibre GL JS extension for Apache ECharts",
   "type": "module",
   "main": "./dist/echarts-extension-maplibre.umd.cjs",

@@ -74,28 +74,74 @@ MapLibreCoordSys.create = function (ecModel, api) {
 
             maplibreModel.setMaplibre(maplibreMap);
 
-            const forwardEvent = (e) => {
-                if (e.type === 'mousemove' && e.buttons === 0) return;
-                const mapCanvas = mapRoot.querySelector('canvas');
-                if (mapCanvas) {
-                    const rect = mapCanvas.getBoundingClientRect();
-                    const event = new MouseEvent(e.type, {
-                        bubbles: true,
-                        cancelable: true,
+            viewportRoot.style.pointerEvents = 'none';
+            
+            const canvas = viewportRoot.querySelector('canvas');
+            const mapCanvas = mapRoot.querySelector('canvas');
+            
+            if (canvas && mapCanvas) {
+                canvas.style.pointerEvents = 'auto';
+
+                let isDragging = false;
+                let dragStartX = 0;
+                let dragStartY = 0;
+
+                canvas.addEventListener('wheel', (e) => {
+                    mapCanvas.dispatchEvent(new WheelEvent('wheel', {
+                        deltaX: e.deltaX,
+                        deltaY: e.deltaY,
+                        clientX: e.clientX,
+                        clientY: e.clientY,
+                        bubbles: true
+                    }));
+                    e.preventDefault();
+                }, { passive: false });
+
+                canvas.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    dragStartX = e.clientX;
+                    dragStartY = e.clientY;
+                    mapCanvas.dispatchEvent(new MouseEvent('mousedown', {
                         clientX: e.clientX,
                         clientY: e.clientY,
                         button: e.button,
-                        buttons: e.buttons
-                    });
-                    mapCanvas.dispatchEvent(event);
-                }
-            };
+                        bubbles: true
+                    }));
+                });
 
-            ['mousedown', 'mousemove', 'mouseup', 'wheel'].forEach(type => {
-                viewportRoot.addEventListener(type, forwardEvent, true);
-            });
+                const handleDrag = (e) => {
+                    if (isDragging) {
+                        mapCanvas.dispatchEvent(new MouseEvent(e.type, {
+                            clientX: e.clientX,
+                            clientY: e.clientY,
+                            button: e.button,
+                            buttons: e.buttons,
+                            bubbles: true
+                        }));
+                    }
+                };
+
+                document.addEventListener('mousemove', handleDrag);
+                document.addEventListener('mouseup', (e) => {
+                    handleDrag(e);
+                    isDragging = false;
+                });
+
+                canvas.addEventListener('click', (e) => {
+                    if (Math.abs(e.clientX - dragStartX) > 5 || Math.abs(e.clientY - dragStartY) > 5) {
+                        return;
+                    }
+                    canvas.style.pointerEvents = 'none';
+                    const el = document.elementFromPoint(e.clientX, e.clientY);
+                    canvas.style.pointerEvents = 'auto';
+                    if (el) {
+                        el.click();
+                    }
+                });
+            }
 
             maplibreMap.on('render', () => {
+                if (!maplibreMap.isMoving()) return;
                 const offsetEl = maplibreMap.getContainer();
                 const mapOffset = [
                     -parseInt(offsetEl.style.left, 10) || 0,

@@ -25,7 +25,7 @@ const option = {
     series: [
         {
             name: 'Locations',
-            type: 'effectScatter',
+            type: 'scatter',
             coordinateSystem: 'maplibre',
             data: [
                 { name: 'Berlin', value: [13.388, 52.517, 100] },
