@@ -1,9 +1,6 @@
 import * as echarts from 'echarts';
 import maplibregl from 'maplibre-gl';
 
-/**
- * 1. Define the MapLibre Coordinate System
- */
 function MapLibreCoordSys(maplibreMap, api) {
     this._maplibreMap = maplibreMap;
     this.dimensions = ['lng', 'lat'];
@@ -22,7 +19,6 @@ MapLibreCoordSys.prototype.getMap = function () {
 };
 
 MapLibreCoordSys.prototype.dataToPoint = function (data) {
-    // MapLibre project expects an array [lng, lat]
     const px = this._maplibreMap.project(data);
     return [px.x - this._mapOffset[0], px.y - this._mapOffset[1]];
 };
@@ -54,30 +50,25 @@ MapLibreCoordSys.create = function (ecModel, api) {
         let maplibreMap = maplibreModel.getMaplibre();
 
         if (!maplibreMap) {
-            // FIX 1: Establish a CSS stacking context on the ECharts viewport
-            // so our negative z-index map doesn't hide behind the webpage background.
             viewportRoot.style.position = 'relative';
             viewportRoot.style.zIndex = '1';
 
-            // Create a div for the map behind the ECharts canvas
             const mapRoot = document.createElement('div');
             mapRoot.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;z-index:-1;';
             viewportRoot.appendChild(mapRoot);
 
-            // Allow mouse events to pass through the ECharts canvas to the MapLibre map
             viewportRoot.style.pointerEvents = 'none';
-            mapRoot.style.pointerEvents = 'auto'; 
+            mapRoot.style.pointerEvents = 'auto';
             Array.from(viewportRoot.children).forEach(child => {
                 if (child !== mapRoot) {
-                    child.style.pointerEvents = 'none'; 
+                    child.style.pointerEvents = 'none';
                 }
             });
 
-            // Initialize MapLibre
             const mapOptions = maplibreModel.get();
             maplibreMap = new maplibregl.Map({
                 container: mapRoot,
-                style: mapOptions.style || 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+                style: mapOptions.style || 'https://tiles.openfreemap.org/styles/liberty',
                 center: mapOptions.center || [0, 0],
                 zoom: mapOptions.zoom || 0,
                 pitch: mapOptions.pitch || 0,
@@ -86,12 +77,11 @@ MapLibreCoordSys.create = function (ecModel, api) {
 
             maplibreModel.setMaplibre(maplibreMap);
 
-            const moveHandler = () => {
+            maplibreMap.on('render', () => {
                 const offsetEl = maplibreMap.getContainer();
-                const offsetElStyle = offsetEl.style;
                 const mapOffset = [
-                    -parseInt(offsetElStyle.left, 10) || 0,
-                    -parseInt(offsetElStyle.top, 10) || 0
+                    -parseInt(offsetEl.style.left, 10) || 0,
+                    -parseInt(offsetEl.style.top, 10) || 0
                 ];
                 maplibreModel.coordinateSystem.setMapOffset(mapOffset);
                 maplibreModel.__mapOffset = mapOffset;
@@ -100,11 +90,8 @@ MapLibreCoordSys.create = function (ecModel, api) {
                     type: 'maplibreRoam',
                     animation: { duration: 0 }
                 });
-            };
+            });
 
-            maplibreMap.on('render', moveHandler);
-
-            // FIX 2: Ensure MapLibre gets the correct container size and ECharts re-draws the dots.
             setTimeout(() => {
                 maplibreMap.resize();
                 api.dispatchAction({ type: 'maplibreRoam' });
@@ -126,9 +113,6 @@ MapLibreCoordSys.create = function (ecModel, api) {
 };
 
 
-/**
- * 2. Define the Component Model
- */
 echarts.extendComponentModel({
     type: 'maplibre',
     getMaplibre: function () {
@@ -138,7 +122,7 @@ echarts.extendComponentModel({
         this.__maplibre = maplibreMap;
     },
     defaultOption: {
-        style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+        style: 'https://tiles.openfreemap.org/styles/liberty',
         center: [0, 0],
         zoom: 1,
         pitch: 0,
@@ -148,9 +132,6 @@ echarts.extendComponentModel({
 });
 
 
-/**
- * 3. Define the Component View
- */
 echarts.extendComponentView({
     type: 'maplibre',
     render: function (maplibreModel, ecModel, api) {
@@ -183,16 +164,12 @@ echarts.extendComponentView({
 });
 
 
-/**
- * 4. Register Plugin with ECharts
- */
 echarts.registerCoordinateSystem('maplibre', MapLibreCoordSys);
 echarts.registerAction({
     type: 'maplibreRoam',
     event: 'maplibreRoam',
     update: 'updateLayout'
 }, function (payload, ecModel) {
-    // FIX 3: Update the ECharts model so data points stay accurate when you use myChart.setOption() later
     ecModel.eachComponent('maplibre', function (maplibreModel) {
         const maplibreMap = maplibreModel.getMaplibre();
         if (maplibreMap) {
