@@ -12,6 +12,7 @@ npm install echarts-extension-maplibre
 
 ```js
 import * as echarts from 'echarts';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import 'echarts-extension-maplibre';
 
 const chart = echarts.init(document.getElementById('chart'));
