@@ -50,20 +50,17 @@ MapLibreCoordSys.create = function (ecModel, api) {
         let maplibreMap = maplibreModel.getMaplibre();
 
         if (!maplibreMap) {
-            viewportRoot.style.position = 'relative';
-            viewportRoot.style.zIndex = '1';
+            const container = api.getDom();
 
             const mapRoot = document.createElement('div');
-            mapRoot.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;z-index:-1;';
-            viewportRoot.appendChild(mapRoot);
+            mapRoot.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;';
+            container.appendChild(mapRoot);
 
-            viewportRoot.style.pointerEvents = 'none';
-            mapRoot.style.pointerEvents = 'auto';
-            Array.from(viewportRoot.children).forEach(child => {
-                if (child !== mapRoot) {
-                    child.style.pointerEvents = 'none';
-                }
-            });
+            viewportRoot.style.position = 'absolute';
+            viewportRoot.style.top = '0';
+            viewportRoot.style.left = '0';
+            viewportRoot.style.zIndex = '10';
+            container.appendChild(viewportRoot);
 
             const mapOptions = maplibreModel.get();
             maplibreMap = new maplibregl.Map({
@@ -76,6 +73,27 @@ MapLibreCoordSys.create = function (ecModel, api) {
             });
 
             maplibreModel.setMaplibre(maplibreMap);
+
+            const forwardEvent = (e) => {
+                if (e.type === 'mousemove' && e.buttons === 0) return;
+                const mapCanvas = mapRoot.querySelector('canvas');
+                if (mapCanvas) {
+                    const rect = mapCanvas.getBoundingClientRect();
+                    const event = new MouseEvent(e.type, {
+                        bubbles: true,
+                        cancelable: true,
+                        clientX: e.clientX,
+                        clientY: e.clientY,
+                        button: e.button,
+                        buttons: e.buttons
+                    });
+                    mapCanvas.dispatchEvent(event);
+                }
+            };
+
+            ['mousedown', 'mousemove', 'mouseup', 'wheel'].forEach(type => {
+                viewportRoot.addEventListener(type, forwardEvent, true);
+            });
 
             maplibreMap.on('render', () => {
                 const offsetEl = maplibreMap.getContainer();

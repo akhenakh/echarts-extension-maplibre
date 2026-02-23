@@ -6,6 +6,16 @@ const chartDOM = document.getElementById('chart-container');
 const myChart = echarts.init(chartDOM);
 
 const option = {
+    tooltip: {
+        trigger: 'item',
+        formatter: function(params) {
+            const data = params.data;
+            return `<strong>${data.name}</strong><br/>
+                    Longitude: ${data.value[0].toFixed(4)}<br/>
+                    Latitude: ${data.value[1].toFixed(4)}<br/>
+                    Value: ${data.value[2]}`;
+        }
+    },
     maplibre: {
         style: 'https://tiles.openfreemap.org/styles/liberty',
         center: [13.388, 52.517],
